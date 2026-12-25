@@ -5,7 +5,7 @@
 #include "gucc/keyboard.hpp"
 #include "gucc/string_utils.hpp"
 
-#include <algorithm>  // for transform
+#include <algorithm>  // for any_of, min
 #include <ranges>     // for ranges::*
 #include <string>     // for string
 #include <vector>     // for vector
@@ -49,12 +49,12 @@ LC_IDENTIFICATION="{0}"
 LC_MESSAGES="{0}"
 )";
 
-    if (auto res = file_utils::write_file(locale_config_path, fmt::format(LOCALE_CONFIG_PART, locale)); !res) {
+    const auto& locale_gen = file_utils::read_whole_file(locale_gen_path);
+    if (auto res = file_utils::write_file(locale_config_path, fmt::format(LOCALE_CONFIG_PART, detail::with_charset(locale_gen, locale))); !res) {
         return res;
     }
 
     // TODO(vnepogodin): refactor and make backups of locale config and locale gen
-    const auto& locale_gen = file_utils::read_whole_file(locale_gen_path);
     if (locale_gen.empty() || !file_utils::write_file(locale_gen_path, detail::uncomment_locale(locale_gen, locale))) {
         spdlog::warn("Failed to uncomment locale '{}' in {}", locale, locale_gen_path);
     }
@@ -117,6 +117,27 @@ auto uncomment_locale(std::string_view content, std::string_view locale) noexcep
     return conf::uncomment_where(content, [locale](const conf::Line& line) {
         return !locale.empty() && utils::starts_with_word(line.body, locale, utils::kBlankChars);
     });
+}
+
+auto with_charset(std::string_view content, std::string_view locale) noexcept -> std::string {
+    if (locale.empty() || locale.contains('.')) {
+        return std::string{locale};
+    }
+    // The entry of en_IN is `en_IN UTF-8`. glibc knows the charset of the plain name,
+    // but libX11 has its own table, where en_IN means ISO8859-1.
+    static constexpr auto kCharset = "UTF-8"sv;
+    const bool is_utf8             = std::ranges::any_of(utils::make_split_view(content)
+            | std::ranges::views::transform([](std::string_view line) { return conf::classify(line); })
+            | std::ranges::views::join,
+        [locale](const conf::Line& line) {
+            return utils::starts_with_word(line.body, locale, utils::kBlankChars) && utils::first_field(line.body.substr(locale.size())) == kCharset;
+        });
+    if (!is_utf8) {
+        return std::string{locale};
+    }
+    // the charset goes before the modifier: ca_ES.UTF-8@valencia
+    const auto name_len = std::min(locale.find('@'), locale.size());
+    return fmt::format(FMT_COMPILE("{}.{}{}"), locale.substr(0, name_len), kCharset, locale.substr(name_len));
 }
 
 }  // namespace gucc::locale::detail
