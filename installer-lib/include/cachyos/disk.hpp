@@ -82,6 +82,10 @@ inline constexpr std::string_view kLuksRootMapper{"cryptroot"};
 /// Top kernel mount table entry at @p path.
 [[nodiscard]] auto find_mount_at(std::string_view path) noexcept -> std::optional<gucc::mtab::MTabEntry>;
 
+/// Whether the root filesystem of @p selection can hold a swapfile.
+/// The root doesn't have to be formatted or mounted yet.
+[[nodiscard]] auto supports_swapfile(const RootPartitionSelection& selection) noexcept -> bool;
+
 /// Returns true if the installation target volume is removable.
 [[nodiscard]] auto is_volume_removable(std::string_view mountpoint) noexcept -> bool;
 [[nodiscard]] auto is_volume_removable(const std::vector<gucc::disk::BlockDevice>& devices,

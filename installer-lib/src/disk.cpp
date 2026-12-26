@@ -155,6 +155,12 @@ auto find_mount_at(std::string_view path) noexcept -> std::optional<gucc::mtab::
     return entries ? gucc::mtab::find_mount(*entries, path) : std::nullopt;
 }
 
+auto supports_swapfile(const RootPartitionSelection& selection) noexcept -> bool {
+    const auto fstype = selection.format_requested ? selection.fstype : gucc::fs::utils::get_device_fstype(selection.device);
+    // lsblk reports a partition of a zfs pool as zfs_member
+    return fstype != "btrfs"sv && fstype != "zfs"sv && fstype != "zfs_member"sv;
+}
+
 auto is_volume_removable(std::string_view mountpoint) noexcept -> bool {
     const auto& devices = block_devices();
     if (!devices) {

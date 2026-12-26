@@ -1004,15 +1004,14 @@ auto select_root_partition_info() noexcept -> std::optional<utils::RootPartition
     return selection;
 }
 
-auto select_swap_info() noexcept -> std::optional<utils::SwapSelection> {
+auto select_swap_info(const utils::RootPartitionSelection& root) noexcept -> std::optional<utils::SwapSelection> {
     static constexpr auto sel_swap_body = "Select SWAP Partition. If using a Swapfile, it will initially set the same size as your RAM."sv;
     static constexpr auto sel_swap_file = "Swapfile"sv;
 
     std::optional<std::string> answer{};
     {
         std::vector<std::string> temp{"None -"};
-        const auto& root_filesystem = gucc::fs::utils::get_mountpoint_fs(utils::get_mountpoint());
-        if (!(root_filesystem == "zfs"sv || root_filesystem == "btrfs"sv)) {
+        if (cachyos::installer::supports_swapfile(root)) {
             temp.emplace_back("Swapfile -");
         }
         temp.append_range(tui::state().disk.partitions);
@@ -1168,7 +1167,7 @@ auto gather_mount_selections() noexcept -> std::optional<utils::MountSelections>
     }
 
     // 3. Swap
-    auto swap_opt = select_swap_info();
+    auto swap_opt = select_swap_info(selections.root);
     if (!swap_opt) {
         spdlog::info("Swap selection cancelled.");
         return std::nullopt;
