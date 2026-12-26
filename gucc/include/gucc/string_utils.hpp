@@ -233,6 +233,11 @@ constexpr auto starts_with_word(std::string_view line, std::string_view word, st
     return line.starts_with(word) && (line.size() == word.size() || delims.contains(line[word.size()]));
 }
 
+/// Whether @p path is @p root or inside of it. /mnt2 is not inside of /mnt.
+[[nodiscard]] constexpr auto is_in_tree(std::string_view path, std::string_view root) noexcept -> bool {
+    return starts_with_word(path, root.substr(0, root.find_last_not_of('/') + 1), "/");
+}
+
 /// The blank-separated words of @p line.
 constexpr auto words(std::string_view line, std::string_view delims = " \t") noexcept {
     const auto is_delim = [delims](char ch) { return delims.contains(ch); };
