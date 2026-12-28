@@ -5,43 +5,59 @@ description: Review and correct your changes before handing them off.
 
 # Self-review
 
-Review the complete diff against the target branch's merge base. Include
-staged, unstaged and relevant new files. Check generated output against
-the source, template or schema that produced it.
+Review the full diff from the target branch's merge base, including staged,
+unstaged and relevant new files. Check generated output against its source,
+template or schema.
 
-## Simplify before verification
+## Simplify
 
-Trim production code without sacrificing behavior, clarity or performance.
-Exclude tests and documentation from the size comparison.
-
+- Reduce production code without sacrificing clarity, behavior or performance.
+  Exclude tests and docs from size comparisons.
 - Search project and dependency APIs by capability. Check implementations
-  and tests for missing values, errors and lifetimes. Reuse a match only
-  if it simplifies the code and respects module boundaries.
-- Trace copies and allocations. Borrow only while valid. Move ownership
-  at the last use. Share it only if multiple owners must extend a lifetime.
-- Extract type-independent logic from large templates or generics when it
-  avoids repeated instantiation. Keep compile-time definitions visible.
-- Check time and space complexity, including callees, container operations,
-  repeated searches, copies and allocations. Consider actual input bounds
-  and total work. For quadratic complexity or worse, improve it or justify
-  the constraint. Preserve ordering, duplicate handling and memory bounds.
-  Measure claimed performance gains.
+  and tests for errors, missing values and lifetimes. Reuse a match only
+  when it simplifies the code and respects module boundaries.
+- Trace copies and allocations. Borrow only while valid, move at last use
+  and share ownership only when multiple owners must extend a lifetime.
+- Extract type-independent logic from templates to avoid repeated
+  instantiation. Keep compile-time definitions visible.
+- Check time and space complexity across calls, container operations, scans,
+  copies and allocations. Fix quadratic or worse behavior or justify it with
+  real input bounds. Preserve order, duplicate handling and memory limits.
 
-## Verify the change
+## Performance changes
 
-- Trace a real input to its outcome. Check existing calls, defaults, errors,
-  cancellation and partial failure. Can stale replies report success or
-  retries repeat side effects?
-- Reuse fixtures. Cover distinct behavior. Verify the same regression case
-  fails before and passes after. Check for skipped suites and empty selections.
+- Commit reusable microbenchmarks before or alongside the optimization.
+  Use stable case names and representative inputs at several sizes. Time
+  production code. Keep validation and unrelated setup or teardown outside
+  the timed loop.
+- Reuse a Google Benchmark target or add an opt-in CMake target. Prevent
+  dead-code elimination with `benchmark::DoNotOptimize` or
+  `benchmark::ClobberMemory` where needed.
+  Link `<lib>_static` for internals. Benchmark partition planning on a fixed
+  layout without touching disks. Keep LTO and `ENABLE_DEVENV` identical.
+- Compare each performance commit with its parent. Apply any new benchmark
+  alone to the parent. Repeat runs with identical hardware, inputs,
+  toolchain and optimized build flags.
 
-## Resolve findings
+Paste matching **Before** and **After** Google Benchmark rows in each
+performance commit body, including case names, time, CPU, units, iterations
+and relevant counters. See this [userver commit][example].
 
-Fix defects you introduced within scope. Recheck the final diff and rerun
-affected checks after corrections. Compare failures against the base under
-the same conditions. Leave unrelated work intact.
+Include build and run commands, settings, variance and regressions.
+Without commit permission, include the benchmark in the patch and supply
+the proposed commit body separately. Never invent measurements.
 
-Report unresolved defects once per root cause, highest impact first. Give
-the file and line, trigger, evidence, consequence and expected behavior.
-Separate existing failures and unverified coverage. Skip speculation,
-style preferences and settled decisions unless new evidence changes them.
+[example]: https://github.com/userver-framework/userver/commit/85be979486d94513a93d306d4ac54514ae06d74f
+
+## Verify and resolve
+
+- Trace a real input through callers, defaults, errors, cancellation and
+  partial failure. Check for stale replies and repeated side effects on retry.
+- Reuse fixtures for distinct cases. Confirm the regression fails before
+  and passes after. Check for skipped suites and empty test selections.
+- Fix defects introduced by the change. Recheck the diff and affected tests.
+  Compare failures with the base under identical conditions.
+- Report unresolved issues once per root cause, highest impact first.
+  Give file and line, trigger, evidence, impact and expected behavior.
+  Separate existing failures and unverified coverage. Skip speculation,
+  style preferences and settled decisions unless new evidence changes them.

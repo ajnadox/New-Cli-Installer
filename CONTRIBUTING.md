@@ -2,40 +2,41 @@
 
 ## Issues and pull requests
 
-Search existing issues and PRs first. Give the ISO date or commit, installer
-mode, firmware mode and relevant disk layout. For a bug, include the smallest
-safe reproducer in the issue or PR. Paste the exact steps, attach a minimal
-redacted config or link the failing regression test. Describe the expected
-and observed result and quote the first relevant error. Remove passwords,
-keys and identifying details. Never risk data loss to repeat a failure.
+Search issues and PRs first. Give the ISO date or commit, installer and
+firmware modes, disk layout and first relevant error. Redact passwords,
+keys and identifying details.
 
-For a feature, describe the task, workaround and a result we can verify.
-Confirm support with a maintainer before implementing a niche use case, new
-dependency or public API. Respect earlier decisions. If a concern is purely
-hypothetical, establish a real failure or broken contract before filing it.
+Include the smallest tested reproducer in the issue or PR when safe.
+Give exact steps, attach minimal input or link a regression test. State
+expected and actual results. If repeating it risks data loss,
+share the original evidence and explain the limitation.
 
-Read every hunk, including AI-assisted changes. Explain why the fix belongs
-in this layer, what you reused and which behavior must stay unchanged.
-Reduce the implementation before splitting it into small buildable commits.
-Follow local history, for example `instlib: reuse lsblk PARTN`.
+Skip speculative or declined fixes. Show a real failure or broken contract.
+For features, give the task, workaround and a verifiable outcome.
+Confirm niche changes, new dependencies and public APIs with a maintainer
+before implementation.
 
 ## Build and verify
 
 Use the [development build](AGENTS.md#shell-and-build) for incremental work.
-Before submission, pass `./scripts/check` and all relevant tests. The CI jobs
-use the same script. To repeat one job, pass its name as an argument.
+Run `./scripts/check` for all CI jobs or pass a job name. Limit parallelism
+with `CMAKE_BUILD_PARALLEL_LEVEL`.
 
-- `format` checks the frontend files selected by CI. Format changed lines
-  outside that set too, without reformatting unrelated code.
-- `tidy` runs clang-tidy against a Clang Debug build. Warnings are errors.
-- `build` runs the development build, CTest and the installed consumer.
-- `build-nodev` compiles the install paths and runs CTest with development
-  mode disabled. Use a disposable VM to verify the installation itself.
+- `format` runs clang-format on selected frontend files. Format changed
+  lines elsewhere too. Leave unrelated code alone.
+- `tidy` runs clang-tidy on a Clang Debug build. Warnings are errors.
+- `build` runs gucc and installed consumer tests in `build/check`.
+- `build-nodev` compiles install paths without development headers in
+  `build/check-nodev`. It runs gucc tests and has no consumer tests.
 
-Set `CMAKE_BUILD_PARALLEL_LEVEL` to limit parallel jobs. Report the commands,
-test counts and anything you couldn't verify. Keep the PR in draft if a
-required check fails or cannot run. For fixes, test both the reported input
-and the closest unaffected case.
+Both jobs omit installer-lib and TUI tests. Run full CTest at each affected
+build root, substituting `build/check-nodev` for the non-development build.
+
+```sh
+ctest --test-dir build/check --output-on-failure --no-tests=error
+```
+
+For fixes, test the reported input and the closest unaffected case.
 
 ## Code conventions
 
@@ -59,3 +60,17 @@ The [library boundaries](AGENTS.md#library-boundaries),
 - Follow the [test conventions](AGENTS.md#tests-and-install-paths). Give
   sections short names. Put the opening brace of `TEST_CASE` and `SECTION`
   on the next line.
+
+## Sending a patch
+
+Review every hunk, including AI-assisted changes. Explain why this layer
+owns the fix, what you reused and which behavior must stay unchanged.
+Prefer named modes to ambiguous flags. Remove duplicate state and redundant
+wrappers before splitting work into small, buildable commits. Follow local
+subjects such as `instlib: reuse lsblk PARTN`.
+
+For performance changes, follow the
+[benchmark rules](ai/skills/code-review/SKILL.md#performance-changes).
+
+Report commands, test counts, results and gaps. Keep the patch in draft
+if any required check fails, is skipped or cannot run.
