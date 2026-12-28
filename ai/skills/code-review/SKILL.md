@@ -21,9 +21,11 @@ Exclude tests and documentation from the size comparison.
   at the last use. Share it only if multiple owners must extend a lifetime.
 - Extract type-independent logic from large templates or generics when it
   avoids repeated instantiation. Keep compile-time definitions visible.
-- Count work in callees and containers. For quadratic paths, compare time
-  and memory at realistic sizes. Preserve order and duplicate handling.
-  Check blocking calls and cache invalidation. Measure claimed gains.
+- Check time and space complexity, including callees, container operations,
+  repeated searches, copies and allocations. Consider actual input bounds
+  and total work. For quadratic complexity or worse, improve it or justify
+  the constraint. Preserve ordering, duplicate handling and memory bounds.
+  Measure claimed performance gains.
 
 ## Verify the change
 
