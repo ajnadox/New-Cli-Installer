@@ -10,10 +10,6 @@ concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  BUILD_TYPE: debug
-  CTEST_OUTPUT_ON_FAILURE: 1
-
 # Set the repository variable CI_RUNNER=cachyos-actionserver to run the
 # container jobs on the self-hosted runners; without it, they use GitHub-hosted runners.
 jobs:
@@ -29,15 +25,9 @@ jobs:
           pacman -Syu --noconfirm cmake pkg-config ninja clang mold llvm git
         shell: bash
 
-      - name: Configure CMake
-        run: cmake -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DCOS_INSTALLER_BUILD_TESTS=ON -DCOS_INSTALL_DEVEL=ON
-
       - name: Build & Test
-        run: |
-          cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}} --parallel
-          ctest --output-on-failure --test-dir ${{github.workspace}}/build/gucc/tests
-          ctest --output-on-failure --test-dir ${{github.workspace}}/build -R consumer
-        shell: bash
+        run: ./scripts/check build
+
   build-cmake_withoutdev:
     name: Build with CMake (DEVENV OFF)
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
@@ -50,11 +40,5 @@ jobs:
           pacman -Syu --noconfirm cmake pkg-config ninja clang mold llvm git
         shell: bash
 
-      - name: Configure CMake
-        run: cmake -B ${{github.workspace}}/build -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DENABLE_DEVENV=OFF -DCOS_INSTALLER_BUILD_TESTS=ON
-
       - name: Build & Test
-        run: |
-          cmake --build ${{github.workspace}}/build --config ${{env.BUILD_TYPE}} --parallel
-          ctest --output-on-failure --test-dir ${{github.workspace}}/build/gucc/tests
-        shell: bash
+        run: ./scripts/check build-nodev
